@@ -44,14 +44,18 @@ MainWindow::MainWindow(QWidget *parent)
         ui->messages->setText("FreqUI API key missing, please enter one in settings.");
     }
 
-    int markedfrom = QDate::currentDate().dayOfYear() - settings.loadSetting("markedfrom").toDate().dayOfYear();
+    // Days back to the market start chosen in Settings. Nothing saved (a first
+    // start) means 200, the date Settings itself offers; and daysTo counts
+    // across New Year, where subtracting day-of-year numbers went negative.
+    const QDate markedDate = settings.loadSetting("markedfrom").toDate();
+    int markedfrom = markedDate.isValid() ? int(markedDate.daysTo(QDate::currentDate())) : 200;
     QDateTime marketage = QDateTime(QDate::currentDate().addDays(-markedfrom), QTime::currentTime());
     loadmarket(marketage);
 
     // Use QTimer instead of blocking delay
     QTimer::singleShot(1000, this, SLOT(onInitializationTimerComplete()));
 
-    setGeometry(settings.loadSetting("position").toRect());
+    settings.restoreGeometry(this, "position", QSize(1100, 650));
     ui->servers->addItems(m_servers);
     this->setWindowTitle("Strategy Statistics");
     connect(ui->servers, QOverload<int>::of(&QComboBox::currentIndexChanged),
@@ -111,7 +115,7 @@ void MainWindow::strat_download()
 void MainWindow::market_download()
 {
     QDateTime cdt = QDateTime::currentDateTime();
-    long startdate = m_marketDate.msecsTo(cdt);
+    qint64 startdate = m_marketDate.msecsTo(cdt);
     m_marketDays = startdate / 86400000;
     m_marketStartDay = QDateTime::currentMSecsSinceEpoch() - startdate;
     m_timeframe = gettimeframe();
@@ -137,8 +141,8 @@ double MainWindow::readmarket(QString last_date, QString open_date)
     QDateTime openDateTime = DateParser::parseFreqTradeDate(open_date);
     QDateTime lastDateTime = DateParser::parseFreqTradeDate(last_date);
 
-    long startdate = openDateTime.msecsTo(cdt);
-    long enddate = lastDateTime.msecsTo(cdt);
+    qint64 startdate = openDateTime.msecsTo(cdt);
+    qint64 enddate = lastDateTime.msecsTo(cdt);
     startdate = QDateTime::currentMSecsSinceEpoch() - startdate;
     enddate = QDateTime::currentMSecsSinceEpoch() - enddate;
 

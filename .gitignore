@@ -75,3 +75,10 @@ Thumbs.db
 build/
 build-*/
 
+# The icon resource is source, not generated
+!freqStratStat.rc
+
+# Installer build output
+packaging/stage/
+packaging/dist/
+CMakeLists.txt.user.*

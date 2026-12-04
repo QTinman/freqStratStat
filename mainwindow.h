@@ -69,7 +69,8 @@ private:
     int m_candles;
     int m_candlesPerDay;
     int m_errors;
-    long m_marketStartDay;
-    long m_marketDays;
+    // milliseconds: 64-bit on purpose - long is 32-bit on Windows and overflowed
+    qint64 m_marketStartDay;
+    qint64 m_marketDays;
 };
 #endif // MAINWINDOW_H

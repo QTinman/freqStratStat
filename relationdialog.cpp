@@ -24,7 +24,7 @@ relationDialog::relationDialog(QWidget *parent) :
     ui->label->setText("Strategy:"+strat);
     model = new QStandardItemModel(trademodel.length()/(tablecolumns-1),tablecolumns-1,this);
     //model->setRowCount(trademodel.length()/tablecolumns);
-    setGeometry(SettingsManager::instance().loadSetting("relationdialog").toRect());
+    SettingsManager::instance().restoreGeometry(this, "relationdialog", QSize(1000, 600));
     load_model();
     model->setHeaderData(0, Qt::Horizontal, "Date open", Qt::DisplayRole);
     model->setHeaderData(1, Qt::Horizontal, "Date closed", Qt::DisplayRole);

@@ -63,6 +63,13 @@ else()
     endif()
 endif()
 
+# The program's icon in Explorer, on shortcuts and in the taskbar, and a
+# windowed program: no console window opening beside it.
+if(WIN32)
+    target_sources(freqStratStat PRIVATE freqStratStat.rc)
+    set_target_properties(freqStratStat PROPERTIES WIN32_EXECUTABLE TRUE)
+endif()
+
 target_link_libraries(freqStratStat PRIVATE Qt${QT_VERSION_MAJOR}::Widgets)
 target_link_libraries(freqStratStat PRIVATE Qt${QT_VERSION_MAJOR}::Network)
 target_link_libraries(freqStratStat PRIVATE Qt${QT_VERSION_MAJOR}::PrintSupport)
