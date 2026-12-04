@@ -34,6 +34,26 @@ struct OHLCCandle {
 };
 
 /**
+ * Length of one candle, in milliseconds, for a Binance interval such as
+ * "1h", "8h", "1d", "15m" or "1w"; 0 when it is not one. The number and the
+ * unit are both read: taking the first digit as hours made "1d" one hour,
+ * so a daily market window matched no candle at all.
+ */
+inline qint64 timeframeMsecs(const QString& timeframe) {
+    if (timeframe.size() < 2) return 0;
+    bool ok = false;
+    const qint64 n = timeframe.left(timeframe.size() - 1).toLongLong(&ok);
+    if (!ok || n <= 0) return 0;
+    switch (timeframe.at(timeframe.size() - 1).toLatin1()) {
+    case 'm': return n * 60000;
+    case 'h': return n * 3600000;
+    case 'd': return n * 86400000;
+    case 'w': return n * 7 * 86400000;
+    default:  return 0;
+    }
+}
+
+/**
  * Container for OHLC market data with utility functions.
  */
 class OHLCDataContainer {

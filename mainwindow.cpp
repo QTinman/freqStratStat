@@ -135,7 +135,7 @@ void MainWindow::loadmarket(QDateTime date)
 double MainWindow::readmarket(QString last_date, QString open_date)
 { // "2021-06-30 14:39:06"   "2021-06-23 16:26:06"
     QDateTime cdt = QDateTime::currentDateTime();
-    int candle = m_timeframe.mid(0, 1).toInt() * 3600000;
+    const qint64 candle = timeframeMsecs(m_timeframe);
 
     // Use DateParser to parse dates
     QDateTime openDateTime = DateParser::parseFreqTradeDate(open_date);

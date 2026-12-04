@@ -82,3 +82,7 @@ build-*/
 packaging/stage/
 packaging/dist/
 CMakeLists.txt.user.*
+
+# Qt Creator per-machine settings
+*.user
+*.user.*
