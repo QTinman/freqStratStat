@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=freqStratStat
+GenericName=Freqtrade strategy statistics
+Comment=Strategy statistics for Freqtrade bots
+Exec=freqStratStat
+Icon=freqStratStat
+Terminal=false
+Categories=Office;Finance;Qt;
+Keywords=crypto;freqtrade;trading;strategy;
+StartupWMClass=freqStratStat
