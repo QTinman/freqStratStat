@@ -14,6 +14,47 @@
 #include <QTextCharFormat>
 #include <QTextBlockFormat>
 #include <QAbstractTextDocumentLayout>
+#include <algorithm>
+
+namespace {
+
+// The numbers in trademodel are written with QLocale(English), so above 1000
+// they carry a group separator ("1,234.56") that QString::toDouble() reads as 0.
+double readNumber(const QString &text)
+{
+    return QLocale(QLocale::English).toDouble(text);
+}
+
+struct TradeSpan {
+    QDateTime open;
+    QDateTime close;
+    double stake;
+};
+
+// The most money the strategy had in trades at one time. A bot that holds
+// several trades at once has all their stakes at work together, so this is
+// the capital its total profit was made with. A trade closing at the same
+// moment another opens hands its stake on rather than doubling it.
+double peakStakeInUse(const QVector<TradeSpan> &trades)
+{
+    QVector<QPair<QDateTime, double>> changes;
+    for (const TradeSpan &trade : trades) {
+        changes.append({trade.open, trade.stake});
+        changes.append({trade.close, -trade.stake});
+    }
+    std::sort(changes.begin(), changes.end(), [](const QPair<QDateTime, double> &a, const QPair<QDateTime, double> &b) {
+        if (a.first != b.first) return a.first < b.first;
+        return a.second < b.second;
+    });
+    double inUse = 0, peak = 0;
+    for (const auto &change : changes) {
+        inUse += change.second;
+        peak = std::max(peak, inUse);
+    }
+    return peak;
+}
+
+}
 
 int tablecolumns=9;
 relationDialog::relationDialog(QWidget *parent) :
@@ -51,7 +92,8 @@ relationDialog::~relationDialog()
 void relationDialog::load_model()
 {
     int row=0,i=0,col, rows=0;
-    double cash_total=0, pr_total=0, avrstake=0;
+    double cash_total=0;
+    QVector<TradeSpan> spans;
     QModelIndex index;
     QDateTime tradedate;
     QDate trade = DateParser::parseFreqTradeDate(firsttrade).date();
@@ -77,17 +119,20 @@ void relationDialog::load_model()
          }
          if (col==3 && add) {
             // When col=3, i points to pair (index 3), so i+4=profit_pct(7), i+5=profit_abs(8)
-            pr_total+=trademodel[i+4].toDouble();
-            cash_total+=trademodel[i+5].toDouble();
+            cash_total+=readNumber(trademodel[i+5]);
+            // i-2 is the open date and i-1 the close date; a trade still open has none.
+            QDateTime opened = DateParser::parseFreqTradeDate(trademodel[i-2]);
+            QDateTime closed = DateParser::parseFreqTradeDate(trademodel[i-1]);
+            if (!closed.isValid()) closed = QDateTime::currentDateTime();
+            if (opened.isValid()) spans.append({opened, closed, readNumber(trademodel[i+3])});
          }
          if (col <= 5 && add) {
              tradedate = DateParser::parseFreqTradeDate(trademodel[i+1]);
              if (col == 0) model->setData(index,tradedate);
              if (col == 1) model->setData(index,tradedate);
              if (col == 2 || col == 3 || col == 4 || col == 5) model->setData(index,trademodel[i+1]);
-             if (col == 5) avrstake+=trademodel[i+1].toDouble();
          }
-         if (col >= 6 && col < 8 && add) model->setData(index,trademodel[i+1].toDouble());
+         if (col >= 6 && col < 8 && add) model->setData(index,readNumber(trademodel[i+1]));
 
          // Only set alignment if within model column bounds
          if (col < tablecolumns - 1) {
@@ -104,10 +149,16 @@ void relationDialog::load_model()
     model->setData(index,"Total:");
     model->setData(index, Qt::AlignCenter, Qt::TextAlignmentRole);
     index=model->index(row,6,QModelIndex());
-    model->setData(index,QLocale(QLocale::English).toString(pr_total,'F',2)+"% of "+QLocale(QLocale::English).toString(avrstake/row,'F',2));
+    // Profit against the capital the strategy needed: the peak of the stakes it
+    // held at one time. Adding up each trade's own percentage overstates it
+    // whenever trades overlap.
+    double capital = peakStakeInUse(spans);
+    double returnPct = capital > 0 ? cash_total / capital * 100 : 0;
+    model->setData(index,QLocale(QLocale::English).toString(returnPct,'F',2)+"% of "+QLocale(QLocale::English).toString(capital,'F',2));
+    model->setData(index, "Total profit against the most stake the strategy had in open trades at one time", Qt::ToolTipRole);
     model->setData(index, Qt::AlignCenter, Qt::TextAlignmentRole);
     index=model->index(row,7,QModelIndex());
-    model->setData(index,QString::number(cash_total));
+    model->setData(index,QLocale(QLocale::English).toString(cash_total,'F',2));
     model->setData(index, Qt::AlignCenter, Qt::TextAlignmentRole);
 }
 
